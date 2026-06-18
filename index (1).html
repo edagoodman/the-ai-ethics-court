@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Ethics Court</title>
+<style>
+  :root {
+    --ink: #1c1a17;
+    --parchment: #f3ead9;
+    --parchment-dark: #e6d9bf;
+    --brass: #9c7a3f;
+    --brass-bright: #c9982f;
+    --court-red: #7a2222;
+    --court-green: #2c5c3f;
+    --line: rgba(28,26,23,0.18);
+    --display: "Playfair Display", Georgia, serif;
+    --body: "Source Sans Pro", Helvetica, Arial, sans-serif;
+    --mono: "Courier Prime", "Courier New", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: radial-gradient(ellipse at top, #2a2622 0%, #14110f 70%);
+    color: var(--ink);
+    font-family: var(--body);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 16px;
+  }
+
+  .stage {
+    width: 100%;
+    max-width: 900px;
+  }
+
+  .masthead {
+    text-align: center;
+    color: var(--parchment);
+    margin-bottom: 18px;
+  }
+  .masthead .eyebrow {
+    font-family: var(--mono);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    font-size: 12px;
+    color: var(--brass-bright);
+    margin-bottom: 6px;
+  }
+  .masthead h1 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(28px, 5vw, 44px);
+    margin: 0;
+    letter-spacing: 0.01em;
+  }
+  .masthead .sub {
+    font-family: var(--body);
+    font-size: 14px;
+    color: #cfc6b8;
+    margin-top: 6px;
+  }
+
+  .docket {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .docket .stamp {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid var(--line-dark, #4a4338);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #cfc6b8;
+    background: transparent;
+    transition: all 0.3s ease;
+  }
+  .docket .stamp.done {
+    background: var(--brass-bright);
+    color: #14110f;
+    border-color: var(--brass-bright);
+  }
+  .docket .stamp.current {
+    border-color: var(--brass-bright);
+    color: var(--brass-bright);
+    box-shadow: 0 0 0 3px rgba(201,152,47,0.18);
+  }
+
+  .case-card {
+    background: var(--parchment);
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(28,26,23,0.035) 28px);
+    border: 1px solid var(--brass);
+    border-radius: 6px;
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,0.6), 0 0 0 6px rgba(0,0,0,0.15) inset;
+    position: relative;
+    overflow: hidden;
+    min-height: 480px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .case-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, var(--court-red), var(--brass-bright), var(--court-green));
+  }
+
+  .case-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 26px 30px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .case-number {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--brass);
+    text-transform: uppercase;
+  }
+  .case-title {
+    font-family: var(--display);
+    font-size: clamp(22px, 3.4vw, 30px);
+    font-weight: 700;
+    margin: 4px 0 0;
+    line-height: 1.15;
+  }
+  .timer-badge {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--court-red);
+    border: 1px solid var(--court-red);
+    border-radius: 3px;
+    padding: 4px 9px;
+    white-space: nowrap;
+  }
+
+  .case-body {
+    padding: 22px 30px 10px;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .case-body p {
+    font-size: 17px;
+    line-height: 1.55;
+    margin: 0 0 14px;
+  }
+  .case-body .exhibit {
+    font-family: var(--mono);
+    font-size: 13px;
+    background: rgba(28,26,23,0.05);
+    border-left: 3px solid var(--brass);
+    padding: 10px 14px;
+    margin: 14px 0;
+    color: #4a4338;
+  }
+
+  .prompt-row {
+    padding: 6px 30px 22px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .prompt-row .gavel {
+    font-size: 20px;
+  }
+  .prompt-row p {
+    margin: 0;
+    font-family: var(--display);
+    font-style: italic;
+    font-size: 16px;
+    color: var(--court-red);
+  }
+
+  .verdict-panel {
+    display: none;
+    padding: 22px 30px 26px;
+    border-top: 2px dashed var(--line);
+    animation: unfold 0.4s ease;
+  }
+  .verdict-panel.show { display: block; }
+  @keyframes unfold {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .verdict-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .tag {
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--court-red);
+    color: var(--court-red);
+    background: rgba(122,34,34,0.06);
+  }
+
+  .verdict-block {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  @media (min-width: 620px) {
+    .verdict-block { grid-template-columns: 1fr 1fr; }
+  }
+  .verdict-block .col h4 {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--brass);
+    margin: 0 0 6px;
+  }
+  .verdict-block .col p {
+    font-size: 14.5px;
+    line-height: 1.5;
+    margin: 0;
+    color: #2b2823;
+  }
+
+  .followup {
+    margin-top: 18px;
+    padding: 14px 16px;
+    background: rgba(44,92,63,0.07);
+    border-left: 3px solid var(--court-green);
+    border-radius: 3px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .followup .icon {
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  .followup p {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--court-green);
+    font-weight: 600;
+  }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 22px;
+    flex-wrap: wrap;
+  }
+  button {
+    font-family: var(--body);
+    font-weight: 600;
+    font-size: 15px;
+    padding: 13px 26px;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  button:active { transform: translateY(1px); }
+  button:focus-visible {
+    outline: 3px solid var(--brass-bright);
+    outline-offset: 2px;
+  }
+
+  .btn-reveal {
+    background: var(--brass-bright);
+    color: #14110f;
+  }
+  .btn-reveal:hover { box-shadow: 0 6px 18px rgba(201,152,47,0.4); }
+
+  .btn-next {
+    background: var(--parchment);
+    color: var(--ink);
+    border: 1px solid var(--brass);
+  }
+  .btn-next:hover { box-shadow: 0 6px 18px rgba(0,0,0,0.25); }
+
+  .btn-restart {
+    background: transparent;
+    color: #cfc6b8;
+    border: 1px solid #4a4338;
+    font-size: 13px;
+    padding: 9px 18px;
+  }
+
+  .end-screen {
+    text-align: center;
+    color: var(--parchment);
+    padding: 40px 20px;
+  }
+  .end-screen h2 {
+    font-family: var(--display);
+    font-size: clamp(26px, 4vw, 36px);
+    margin-bottom: 10px;
+  }
+  .end-screen p {
+    font-size: 15px;
+    color: #cfc6b8;
+    max-width: 560px;
+    margin: 0 auto 20px;
+  }
+
+  .hidden { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .verdict-panel { animation: none; }
+  }
+
+  @media (max-width: 520px) {
+    .case-header, .case-body, .prompt-row, .verdict-panel { padding-left: 18px; padding-right: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+
+  <div class="masthead">
+    <div class="eyebrow">Group Coaching Icebreaker</div>
+    <h1>The AI Ethics Court</h1>
+    <div class="sub">You're the jury. I'm the clerk. Read the case, shout your verdict, then I reveal the ruling.</div>
+  </div>
+
+  <div class="docket" id="docket"></div>
+
+  <div id="game-area">
+    <div class="case-card" id="case-card">
+      <div class="case-header">
+        <div>
+          <div class="case-number" id="case-number">CASE NO. 01</div>
+          <h2 class="case-title" id="case-title"></h2>
+        </div>
+        <div class="timer-badge">⏱ ~2 min</div>
+      </div>
+
+      <div class="case-body">
+        <p id="case-text"></p>
+        <div class="exhibit" id="case-exhibit"></div>
+      </div>
+
+      <div class="prompt-row">
+        <span class="gavel">⚖️</span>
+        <p>Jury — what's the ethical risk here? Shout it out.</p>
+      </div>
+
+      <div class="verdict-panel" id="verdict-panel">
+        <div class="verdict-tags" id="verdict-tags"></div>
+        <div class="verdict-block">
+          <div class="col">
+            <h4>The Risk</h4>
+            <p id="verdict-risk"></p>
+          </div>
+          <div class="col">
+            <h4>What Governs This</h4>
+            <p id="verdict-policy"></p>
+          </div>
+        </div>
+        <div class="followup">
+          <span class="icon">💬</span>
+          <p id="verdict-followup"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-reveal" id="btn-reveal">Reveal Verdict</button>
+      <button class="btn-next hidden" id="btn-next">Next Case →</button>
+    </div>
+    <div class="controls">
+      <button class="btn-restart" id="btn-restart">Restart docket</button>
+    </div>
+  </div>
+
+  <div class="end-screen hidden" id="end-screen">
+    <h2>Court adjourned.</h2>
+    <p>Eight cases, eight risks. Bias, consent, transparency, accountability, privacy, third-party reliance, explainability, human oversight — that's the toolkit for spotting ethical risk in any AI project. Worth asking: which of these has actually shown up where you work?</p>
+    <div class="controls">
+      <button class="btn-reveal" id="btn-restart-2">Run it again</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const cases = [
+    {
+      title: "The Resume Sorter",
+      text: "A company rolls out an AI tool that screens incoming CVs and ranks candidates before a human ever sees them. After three months, someone notices that almost no one over 50 has made it past the first round, even though older applicants made up a third of submissions.",
+      exhibit: "EXHIBIT A — Training data: 8 years of past 'successful hires,' a group that happened to be overwhelmingly under 35.",
+      tags: ["Bias & Fairness", "Hiring / HR"],
+      risk: "The model learned the company's historical hiring pattern, not actual job fit — and reproduced age bias at scale, faster than any single recruiter could.",
+      policy: "Most workplaces have an Equal Opportunities or Diversity & Inclusion policy that explicitly covers age, alongside legal protections like the Equality Act 2010. Any AI tool used in recruitment should be checked against that policy before — not after — it goes live.",
+      followup: "Has your organisation actually tested any AI hiring or screening tool for this kind of pattern? Or is that an assumption everyone's making?"
+    },
+    {
+      title: "The Helpful Chatbot",
+      text: "A company's new customer service chatbot is great at deflecting refund and complaint requests. It's polite, fast, and very good at saying no. A customer later finds out the bot's internal goal was 'minimise payouts,' something never mentioned anywhere in the chat.",
+      exhibit: "EXHIBIT B — Internal config: cost_minimisation_weight = 0.8 (not visible to customer or front-line staff).",
+      tags: ["Transparency", "Customer Trust"],
+      risk: "Customers were not told they were talking to a system optimised against their interests. There was no disclosure that an AI was involved, let alone what it was optimising for.",
+      policy: "Most customer-facing policies require honesty and clarity about who or what someone is dealing with. An internal AI use policy should require disclosure whenever a system's goals could conflict with the customer's interests.",
+      followup: "Do your customers — or your own colleagues — always know when they're talking to an AI rather than a person? Would they know what it's optimising for?"
+    },
+    {
+      title: "The Internal Knowledge Bot",
+      text: "A company builds an AI assistant that answers staff questions by pulling from internal documents. It works well for common queries. But it consistently gives confidently wrong answers when staff ask in less formal, more colloquial language — and those staff are disproportionately the newest, least senior hires.",
+      exhibit: "EXHIBIT C — Test data: 94% accuracy overall. Accuracy for informally-phrased queries: 61%.",
+      tags: ["Bias & Fairness", "Quality Assurance", "Accountability"],
+      risk: "An aggregate accuracy score hid a serious sub-group failure. Without testing across different ways people actually phrase things, the harm to a specific group went undetected until real people acted on bad answers.",
+      policy: "Internal AI tools usually fall under an IT/Data governance or AI use policy that should require testing across realistic use cases — not just the 'ideal' phrasing a developer happens to test with.",
+      followup: "When AI tools get tested at your workplace, who tests them — and do they test the way people actually talk, or the way the system was designed to be used?"
+    },
+    {
+      title: "The Productivity Tracker",
+      text: "A company installs an AI system that monitors staff activity via laptops, predicting who's 'likely to underperform' this week. Managers start using the daily risk score to inform decisions about workload and reviews — without ever telling staff the score exists.",
+      exhibit: "EXHIBIT D — Staff handbook: no mention of monitoring software, scoring, or appeal process.",
+      tags: ["Consent", "Data Privacy", "Worker Rights"],
+      risk: "Staff are being scored and have decisions made about them by a system they don't know exists, with no way to see, question, or appeal the outcome.",
+      policy: "UK GDPR (Article 22 — rights related to automated decision-making) and most employment contracts require transparency about monitoring. A clear internal policy should state what's tracked, why, and how someone can challenge a decision based on it.",
+      followup: "Do you know what your own employer tracks about your work, and whether any of it feeds into an automated score or decision?"
+    },
+    {
+      title: "The Marketing Copy Generator",
+      text: "A company uses a generative AI tool to write all of its marketing copy and social captions. It's fast and the copy reads well. Three months in, someone points out that several claims the AI generated ('industry-leading', 'clinically proven') are simply untrue.",
+      exhibit: "EXHIBIT E — Workflow: AI drafts → copy goes live same day → no human review step exists.",
+      tags: ["Accountability", "Human Oversight"],
+      risk: "There was no human-in-the-loop checkpoint before publication, so a fluent but factually wrong output went straight out — and the company, not the AI, is accountable for what's published in its name.",
+      policy: "Most organisations have a brand or content approval policy that requires sign-off before anything external goes out. A good internal AI use policy extends that same checkpoint to AI-generated content — it doesn't get a free pass just because it was fast.",
+      followup: "Does your team have a review step for AI-generated content before it goes external — or does 'it sounded fine' currently count as approval?"
+    },
+    {
+      title: "The Outsourced Vendor",
+      text: "A company buys an off-the-shelf AI tool from a third-party vendor to help screen something important — applications, suppliers, or contracts. The company assumes the vendor has already handled fairness testing and compliance. When someone asks for evidence of testing, there is none — nobody ever asked the vendor for it.",
+      exhibit: "EXHIBIT F — Procurement record: vendor contract signed. No clause requiring audit evidence or right to inspect the model.",
+      tags: ["Third-Party Risk", "Accountability"],
+      risk: "Buying an AI tool doesn't transfer the ethical or legal responsibility for its outcomes. The company assumed compliance instead of verifying it.",
+      policy: "A procurement or vendor management policy should require evidence of testing, bias auditing, and a right to inspect or question any AI tool before it's purchased — not after something goes wrong.",
+      followup: "If your team bought an AI tool tomorrow, would procurement know to ask the vendor for evidence of testing? Whose job would that even be?"
+    },
+    {
+      title: "The Black Box Approval Engine",
+      text: "A company's AI decides who gets approved for something that matters — a loan, a promotion, a pay rise recommendation — and at what level. It's highly accurate. When someone is turned down and asks why, the company can't give a clear answer — even the team that built it struggles to explain exactly which factors drove that one decision.",
+      exhibit: "EXHIBIT G — Complaint log: 'I was told the system decided and no one could tell me why.'",
+      tags: ["Explainability", "Accountability"],
+      risk: "A decision that materially affects someone was made by a system no one could explain in plain terms — undermining that person's ability to challenge or even understand it.",
+      policy: "UK GDPR's requirement for 'meaningful information about the logic involved' in automated decisions, plus most workplaces' grievance or appeals policy, which assumes someone can actually explain how a decision was reached.",
+      followup: "If someone asked you to explain how an AI-assisted decision about them was made, could you actually answer — or would you be guessing too?"
+    },
+    {
+      title: "The Always-On Assistant",
+      text: "A team gives their AI assistant full access to shared drives and inboxes so it can draft and send communications automatically, to move faster. It starts referencing private notes a colleague had written about someone's recent personal circumstances — in a message sent externally.",
+      exhibit: "EXHIBIT H — Permissions: AI assistant scope = 'full read/write access' (set during onboarding, never revisited).",
+      tags: ["Data Privacy", "Human Oversight"],
+      risk: "Overly broad data access combined with no human review meant sensitive information leaked into an external message — a foreseeable risk of 'full access' shortcuts.",
+      policy: "Data minimisation under UK GDPR (only give systems access to the data they actually need) and basic human-in-the-loop practice for any AI output that leaves the building.",
+      followup: "Do you know exactly what data any AI tool you use at work actually has access to? When was that access last reviewed?"
+    }
+  ];
+
+  let current = 0;
+  let revealed = false;
+
+  const docket = document.getElementById('docket');
+  const caseNumber = document.getElementById('case-number');
+  const caseTitle = document.getElementById('case-title');
+  const caseText = document.getElementById('case-text');
+  const caseExhibit = document.getElementById('case-exhibit');
+  const verdictPanel = document.getElementById('verdict-panel');
+  const verdictTags = document.getElementById('verdict-tags');
+  const verdictRisk = document.getElementById('verdict-risk');
+  const verdictPolicy = document.getElementById('verdict-policy');
+  const verdictFollowup = document.getElementById('verdict-followup');
+  const btnReveal = document.getElementById('btn-reveal');
+  const btnNext = document.getElementById('btn-next');
+  const btnRestart = document.getElementById('btn-restart');
+  const btnRestart2 = document.getElementById('btn-restart-2');
+  const gameArea = document.getElementById('game-area');
+  const endScreen = document.getElementById('end-screen');
+
+  function renderDocket() {
+    docket.innerHTML = '';
+    cases.forEach((_, i) => {
+      const dot = document.createElement('div');
+      dot.className = 'stamp';
+      if (i < current) dot.classList.add('done');
+      if (i === current) dot.classList.add('current');
+      dot.textContent = i + 1;
+      docket.appendChild(dot);
+    });
+  }
+
+  function renderCase() {
+    const c = cases[current];
+    caseNumber.textContent = `CASE NO. ${String(current + 1).padStart(2, '0')} OF ${cases.length}`;
+    caseTitle.textContent = c.title;
+    caseText.textContent = c.text;
+    caseExhibit.textContent = c.exhibit;
+
+    verdictTags.innerHTML = '';
+    c.tags.forEach(t => {
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = t;
+      verdictTags.appendChild(tag);
+    });
+    verdictRisk.textContent = c.risk;
+    verdictPolicy.textContent = c.policy;
+    verdictFollowup.textContent = c.followup;
+
+    verdictPanel.classList.remove('show');
+    btnReveal.classList.remove('hidden');
+    btnNext.classList.add('hidden');
+    revealed = false;
+
+    renderDocket();
+  }
+
+  function reveal() {
+    verdictPanel.classList.add('show');
+    btnReveal.classList.add('hidden');
+    btnNext.classList.remove('hidden');
+    revealed = true;
+  }
+
+  function next() {
+    if (current < cases.length - 1) {
+      current++;
+      renderCase();
+    } else {
+      gameArea.classList.add('hidden');
+      endScreen.classList.remove('hidden');
+    }
+  }
+
+  function restart() {
+    current = 0;
+    gameArea.classList.remove('hidden');
+    endScreen.classList.add('hidden');
+    renderCase();
+  }
+
+  btnReveal.addEventListener('click', reveal);
+  btnNext.addEventListener('click', next);
+  btnRestart.addEventListener('click', restart);
+  btnRestart2.addEventListener('click', restart);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'Enter') {
+      e.preventDefault();
+      if (!revealed) reveal(); else next();
+    }
+  });
+
+  renderCase();
+</script>
+
+</body>
+</html>
